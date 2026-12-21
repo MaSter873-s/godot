@@ -82,7 +82,7 @@
 #include "servers/rendering/rendering_server_default.h"
 #include "servers/text/text_server.h"
 #include "servers/text/text_server_dummy.h"
-
+#include "core/object/callable_method_pointer.h"
 #include "modules/register_module_types.h"
 #include "platform/register_platform_apis.h"
 // ★ 自作「はじプロ風エンジン」用インクルード ★
