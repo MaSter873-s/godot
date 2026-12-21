@@ -1,0 +1,60 @@
+name: Build Custom Hajipro Godot Web
+
+on:
+  # ソースコードを更新（push）した時、または手動ボタンから実行する
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-web:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. 改造したソースコードを取得
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. ビルドに必要なツール（Python / SCons）を準備
+      - name: Setup Python and SCons
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install SCons
+        run: pip install scons
+
+      # 3. WebAssembly変換ツール（Emscripten）を自動インストール
+      - name: Setup Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '3.1.64'
+
+      # 4. 改造版GodotをWeb向けに超軽量コンパイル
+      - name: Compile Godot Web Template
+        run: |
+          scons platform=web target=template_release threads=no \
+            optimize=size debug_symbols=no \
+            disable_physics_3d=yes disable_physics_2d=yes \
+            disable_navigation_3d=yes disable_navigation_2d=yes \
+            module_gdscript_enabled=no \
+            module_gltf_enabled=no module_fbx_enabled=no module_csg_enabled=no \
+            module_enet_enabled=no module_multiplayer_enabled=no \
+            module_webrtc_enabled=no module_websocket_enabled=no \
+            module_ogg_enabled=no module_vorbis_enabled=no module_theora_enabled=no \
+            module_openxr_enabled=no module_mobile_vr_enabled=no \
+            module_text_server_adv_enabled=no module_text_server_fb_enabled=yes \
+            -j$(nproc)
+
+      # 5. 生成されたWeb用ファイルを1つのZIPにまとめる
+      - name: Package Web Build
+        run: |
+          mkdir -p web_release
+          unzip -o bin/godot.web.template_release.wasm32.nothreads.zip -d web_release/
+          mv web_release/godot.html web_release/index.html
+
+      # 6. 完成品をGitHub画面からダウンロードできるように保存
+      - name: Upload Web Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hajipro-web-engine
+          path: web_release/
